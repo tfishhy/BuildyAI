@@ -1,0 +1,80 @@
+{
+  "lines": {
+    "0": {
+      "file": "00-you.mp3",
+      "text": "Hey buildy, I'm putting together a KALLAX shelf."
+    },
+    "1": {
+      "file": "01-buildy.mp3",
+      "text": "Nice choice. One second while I find the instructions."
+    },
+    "2": {
+      "file": "02-buildy.mp3",
+      "text": "Got it. The KALLAX shelf unit, six steps. Let's check the parts first. You should have sixteen wooden dowels, eight cam locks and eight cam screws."
+    },
+    "3": {
+      "file": "03-you.mp3",
+      "text": "Yep, they're all here."
+    },
+    "4": {
+      "file": "04-buildy.mp3",
+      "text": "Step one. Lay a side panel flat with the holes facing up, and push a dowel into each of the eight holes."
+    },
+    "5": {
+      "file": "05-you.mp3",
+      "text": "Done."
+    },
+    "6": {
+      "file": "06-buildy.mp3",
+      "text": "Step two. Screw a cam screw into each hole on the top and bottom panels, by hand, until only the round head is showing."
+    },
+    "7": {
+      "file": "07-you.mp3",
+      "text": "Okay, next."
+    },
+    "8": {
+      "file": "08-buildy.mp3",
+      "text": "Step three. Slide the top and bottom panels onto the dowels, then drop in the cam locks and turn them clockwise. Stop as soon as you feel resistance, or the board can crack."
+    },
+    "9": {
+      "file": "09-you.mp3",
+      "text": "Wait, which way does the arrow on the cam lock point?"
+    },
+    "10": {
+      "file": "10-buildy.mp3",
+      "text": "Towards the screw. Then a half turn clockwise is plenty."
+    },
+    "11": {
+      "file": "11-you.mp3",
+      "text": "Got it. Next."
+    },
+    "12": {
+      "file": "12-buildy.mp3",
+      "text": "Step four. Click the three dividers into their slots, starting from the centre."
+    },
+    "13": {
+      "file": "13-you.mp3",
+      "text": "Done."
+    },
+    "14": {
+      "file": "14-buildy.mp3",
+      "text": "Step five. Fit the second side panel and lock its four cam locks the same way as before."
+    },
+    "15": {
+      "file": "15-you.mp3",
+      "text": "Next."
+    },
+    "16": {
+      "file": "16-buildy.mp3",
+      "text": "Last step. Stand the shelf against the wall and fix the anchor bracket. Please don't skip this one, it stops the shelf from tipping over."
+    },
+    "17": {
+      "file": "17-you.mp3",
+      "text": "All anchored."
+    },
+    "18": {
+      "file": "18-buildy.mp3",
+      "text": "That's it, your KALLAX is built. Nice work."
+    }
+  }
+}

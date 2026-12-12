@@ -43,3 +43,5 @@ desktop.ini
 
 # Coverage
 coverage/
+.vercel
+.env*
