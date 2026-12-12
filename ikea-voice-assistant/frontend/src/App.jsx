@@ -310,7 +310,7 @@ export default function App() {
   }[voice];
   if (TOUR && voice === 'idle') {
     stateLine = {
-      idle:   ['Watch a build', 'A recorded walkthrough, about two minutes. Sound on.'],
+      idle:   ['Watch a build', 'A recorded walkthrough, about 90 seconds. Sound on.'],
       paused: ['Resume', 'Paused. You can look around, then carry on.'],
       ended:  ['Watch again', 'That was a recording. The real thing runs on your voice.'],
     }[tour.status];
