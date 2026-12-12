@@ -8,11 +8,12 @@ const SYSTEM_PROMPT = `You are an assembly instruction finder. Search the web to
 {
   "productName": string,
   "estimatedTime": string,
+  "manualPdfUrl": string | null,
   "parts": [{ "id": string, "name": string, "quantity": number }],
   "tools": [string],
   "steps": [{ "stepNumber": number, "title": string, "description": string, "warning": string }]
 }
-If you cannot find exact instructions, use your knowledge to generate accurate, realistic assembly steps for the product.`;
+manualPdfUrl is the direct https link to the official assembly instructions PDF if you found one (for IKEA products, the ikea.com assembly_instructions PDF), otherwise null. Do not guess a URL you did not see.\nIf you cannot find exact instructions, use your knowledge to generate accurate, realistic assembly steps for the product.`;
 
 async function findInstructions(productName) {
   const messages = [

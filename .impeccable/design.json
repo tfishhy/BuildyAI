@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: buildy",
+  "extensions": {
+    "colorMeta": {
+      "light": { "role": "primary", "displayName": "Signal Yellow", "canonical": "#FFD23F", "tonalRamp": ["#3D2E00", "#6B5100", "#9C7A06", "#CCA21A", "#FFD23F", "#FFE07A", "#FFEDB0", "#FFF8E0"] },
+      "light-tint": { "role": "primary", "displayName": "Caution Tint", "canonical": "#FFF3C4", "tonalRamp": ["#3D3415", "#6B5C2A", "#9C8A4A", "#CCB872", "#EBDA9C", "#FFF3C4", "#FFF8DC", "#FFFCF0"] },
+      "kraft": { "role": "neutral", "displayName": "Carton Kraft", "canonical": "#C9A676", "tonalRamp": ["#2E2312", "#4F3D22", "#7A6038", "#A3814F", "#C9A676", "#DABF98", "#E9D7BC", "#F6EDE0"] },
+      "ink": { "role": "neutral", "displayName": "Press Black", "canonical": "#1B1916", "tonalRamp": ["#1B1916", "#2F2C27", "#4A4740", "#6E6A61", "#96928A", "#BDBAB3", "#DEDCD7", "#F3F2EF"] },
+      "ink-kraft": { "role": "neutral", "displayName": "Board Brown", "canonical": "#3D2F1C", "tonalRamp": ["#1F170C", "#3D2F1C", "#5C4831", "#7D6449", "#A08566", "#C2AA8D", "#E0D1BE", "#F5EEE5"] },
+      "paper": { "role": "neutral", "displayName": "Booklet White", "canonical": "#FBFAF6", "tonalRamp": ["#2B2A26", "#57554F", "#848179", "#ADAAA2", "#D2D0C9", "#EAE8E2", "#F5F4EF", "#FBFAF6"] },
+      "ink-2": { "role": "neutral", "displayName": "Soft Ink", "canonical": "#4A4740" },
+      "ink-3": { "role": "neutral", "displayName": "Faint Ink", "canonical": "#6E6A61" },
+      "rule": { "role": "neutral", "displayName": "Hairline", "canonical": "rgba(27, 25, 22, 0.14)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Step Numeral", "purpose": "The current step number; the loudest thing on screen. Archivo 900 at full width (wdth 125), tabular." },
+      "headline": { "displayName": "Cover Heading", "purpose": "Cover heading and parts-sheet heading, Archivo 800 at wdth 112." },
+      "title": { "displayName": "Step Title", "purpose": "Step title on the booklet page, balanced wrap." },
+      "body": { "displayName": "Instruction", "purpose": "Step instructions and cover lede, max 46ch, Soft Ink." },
+      "label": { "displayName": "Label", "purpose": "Folio, part IDs, figure switch, callout sub-labels; tabular figures." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "Lowercase 'buildy' printed top-left on the carton." }
+    },
+    "shadows": [
+      { "name": "page-rest", "value": "0 1px 1px rgba(70, 45, 10, 0.18), 0 22px 44px -22px rgba(70, 45, 10, 0.55)", "purpose": "The booklet page resting on the kraft board." },
+      { "name": "pill-lift", "value": "0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 10px 24px -12px rgba(40, 25, 5, 0.7)", "purpose": "The voice pill, slightly proud of the carton." },
+      { "name": "label-float", "value": "0 14px 30px -12px rgba(40, 25, 5, 0.5)", "purpose": "The notice label pinned top-centre." },
+      { "name": "segment-lift", "value": "0 1px 3px rgba(40, 25, 5, 0.18)", "purpose": "Active option of the figure switch." },
+      { "name": "deck-edge", "value": "0 -10px 24px -16px rgba(70, 45, 10, 0.6)", "purpose": "Sticky deck on phones only." }
+    ],
+    "motion": [
+      { "name": "out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The single easing for every transition and the page turn." },
+      { "name": "page-turn", "value": "520ms, translateX(28px) or -28px plus fade", "purpose": "Between steps and between step and parts sheet; direction follows travel." },
+      { "name": "notice-in", "value": "420ms, same keyframes as page-turn", "purpose": "Notice label entrance." },
+      { "name": "state-change", "value": "200ms (controls) / 280ms (voice pill)", "purpose": "Colour changes on tab, arrows, ticks, switch, voice pill." },
+      { "name": "breathe", "value": "1.8s ease-in-out infinite, opacity to 0.45", "purpose": "Pending drawing caption only." },
+      { "name": "reduced-motion", "value": "animations off, transitions 0.01ms", "purpose": "prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Voice Pill",
+      "kind": "button",
+      "refersTo": "voice-pill",
+      "description": "Primary action. Black pill at rest; turns Signal Yellow while listening.",
+      "html": "<div style=\"display:flex;gap:16px;flex-wrap:wrap\"><button class=\"ds-talk\"><span class=\"ds-talk-icon\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 1 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z\"/><path d=\"M18 11a.9.9 0 1 0-1.8 0 4.2 4.2 0 0 1-8.4 0A.9.9 0 1 0 6 11a6 6 0 0 0 5.1 5.93V20h-2a.9.9 0 1 0 0 1.8h5.8a.9.9 0 1 0 0-1.8h-2v-3.07A6 6 0 0 0 18 11Z\"/></svg></span>Start talking</button><button class=\"ds-talk\" data-state=\"listening\"><span class=\"ds-talk-icon\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 1 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z\"/></svg></span>Listening</button></div>",
+      "css": ".ds-talk { display:inline-flex; align-items:center; gap:12px; height:64px; padding:0 28px 0 10px; border-radius:999px; border:none; cursor:pointer; background:#1B1916; color:#FBFAF6; font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; font-size:18px; font-weight:700; letter-spacing:-0.01em; box-shadow:0 1px 0 rgba(255,255,255,0.08) inset, 0 10px 24px -12px rgba(40,25,5,0.7); transition:background-color 280ms cubic-bezier(0.16,1,0.3,1), color 280ms cubic-bezier(0.16,1,0.3,1), transform 200ms cubic-bezier(0.16,1,0.3,1); } .ds-talk:hover { transform:translateY(-1px); } .ds-talk:active { transform:scale(0.97); } .ds-talk:focus-visible { outline:2.5px solid #1B1916; outline-offset:4px; } .ds-talk-icon { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,0.12); color:#FFD23F; } .ds-talk[data-state='listening'] { background:#FFD23F; color:#1B1916; } .ds-talk[data-state='listening'] .ds-talk-icon { background:#1B1916; color:#FFD23F; }"
+    },
+    {
+      "name": "Carton Tab",
+      "kind": "button",
+      "refersTo": "carton-tab",
+      "description": "Outlined pill printed on the carton; toggles the parts sheet.",
+      "html": "<div style=\"display:flex;gap:12px;padding:16px;background:#C9A676\"><button class=\"ds-tab\">Parts 3/8</button><button class=\"ds-tab\" aria-pressed=\"true\">Parts 3/8</button></div>",
+      "css": ".ds-tab { display:inline-flex; align-items:center; height:38px; padding:0 16px; border-radius:999px; border:2px solid #1B1916; background:transparent; color:#1B1916; cursor:pointer; font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; transition:background-color 200ms cubic-bezier(0.16,1,0.3,1), color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-tab:hover { background:rgba(27,25,22,0.08); } .ds-tab:focus-visible { outline:2.5px solid #1B1916; outline-offset:4px; } .ds-tab[aria-pressed='true'] { background:#1B1916; color:#C9A676; }"
+    },
+    {
+      "name": "Step Arrows and Ticks",
+      "kind": "nav",
+      "refersTo": "step-arrow",
+      "description": "Outlined circular arrows and printed step ticks on the carton.",
+      "html": "<nav class=\"ds-ticks\" aria-label=\"Steps\"><button class=\"ds-arrow\" aria-label=\"Previous step\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"transform:scaleX(-1)\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button><div class=\"ds-tick-row\"><button class=\"ds-tick\" data-state=\"done\"></button><button class=\"ds-tick\" data-state=\"done\"></button><button class=\"ds-tick\" data-state=\"current\"></button><button class=\"ds-tick\"></button><button class=\"ds-tick\"></button></div><button class=\"ds-arrow\" aria-label=\"Next step\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></nav>",
+      "css": ".ds-ticks { display:flex; align-items:center; gap:14px; padding:16px; background:#C9A676; color:#1B1916; } .ds-tick-row { display:flex; gap:5px; } .ds-tick { width:30px; height:30px; border:none; padding:0; background:none; cursor:pointer; display:grid; place-items:center; } .ds-tick::before { content:''; width:100%; height:8px; border-radius:2px; box-sizing:border-box; border:1.5px solid #1B1916; background:transparent; transition:background-color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-tick[data-state='done']::before { background:#1B1916; } .ds-tick[data-state='current']::before { background:#1B1916; height:12px; } .ds-tick:hover::before { background:rgba(27,25,22,0.35); } .ds-arrow { width:44px; height:44px; border-radius:50%; border:2px solid #1B1916; background:transparent; color:#1B1916; display:grid; place-items:center; cursor:pointer; transition:background-color 200ms cubic-bezier(0.16,1,0.3,1), color 200ms; } .ds-arrow:hover { background:#1B1916; color:#C9A676; } .ds-arrow:focus-visible, .ds-tick:focus-visible { outline:2.5px solid #1B1916; outline-offset:4px; }"
+    },
+    {
+      "name": "Booklet Page with Step",
+      "kind": "card",
+      "refersTo": "booklet-page",
+      "description": "One white page on the kraft board holding the numeral, title and instruction.",
+      "html": "<div class=\"ds-board\"><div class=\"ds-page\"><p class=\"ds-numeral\">3</p><div><h2 class=\"ds-step-title\">Fix the side panels to the base</h2><p class=\"ds-step-desc\">Push four dowels into the base, then press the side panel down onto them.</p></div><span class=\"ds-folio\">3 / 12</span></div></div>",
+      "css": ".ds-board { padding:32px; background-color:#C9A676; background-image:radial-gradient(120% 90% at 30% 0%, rgba(255,240,210,0.35), transparent 60%), repeating-linear-gradient(90deg, rgba(90,60,20,0.07) 0 1px, transparent 1px 7px); font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; color:#1B1916; } .ds-page { position:relative; display:grid; grid-template-columns:auto 1fr; gap:40px; align-items:start; background:#FBFAF6; border-radius:3px; padding:40px; box-shadow:0 1px 1px rgba(70,45,10,0.18), 0 22px 44px -22px rgba(70,45,10,0.55); } .ds-numeral { margin:0; font-stretch:125%; font-weight:900; font-size:160px; line-height:0.76; letter-spacing:-0.05em; font-variant-numeric:tabular-nums; } .ds-step-title { margin:0; font-size:30px; font-weight:700; letter-spacing:-0.025em; line-height:1.12; text-wrap:balance; } .ds-step-desc { margin:16px 0 0; font-size:18px; line-height:1.55; color:#4A4740; max-width:46ch; } .ds-folio { position:absolute; right:24px; bottom:18px; font-size:13px; font-weight:600; color:#6E6A61; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Figure Switch",
+      "kind": "chip",
+      "refersTo": "figure-switch-option",
+      "description": "Segmented switch between the real manual page and the drawing, shown only when both exist.",
+      "html": "<div style=\"padding:16px;background:#FBFAF6\"><div class=\"ds-switch\" role=\"group\" aria-label=\"Picture source\"><button aria-pressed=\"true\">Manual page 7</button><button aria-pressed=\"false\">Drawing</button></div></div>",
+      "css": ".ds-switch { display:inline-flex; padding:3px; border-radius:999px; background:rgba(27,25,22,0.07); font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; } .ds-switch button { height:30px; padding:0 14px; border-radius:999px; border:none; background:none; cursor:pointer; font:inherit; font-size:13px; font-weight:600; color:#4A4740; transition:background-color 200ms cubic-bezier(0.16,1,0.3,1), color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-switch button:hover { color:#1B1916; } .ds-switch button:focus-visible { outline:2.5px solid #1B1916; outline-offset:2px; } .ds-switch button[aria-pressed='true'] { background:#FBFAF6; color:#1B1916; box-shadow:0 1px 3px rgba(40,25,5,0.18); }"
+    },
+    {
+      "name": "Part Row",
+      "kind": "custom",
+      "refersTo": "part-row",
+      "description": "Parts-sheet row: hardware line drawing, tabular quantity with printed ring mark, name and ID.",
+      "html": "<div style=\"display:flex;gap:20px;padding:16px;background:#FBFAF6\"><button class=\"ds-part\"><svg width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"10\" y=\"20\" width=\"28\" height=\"8\" rx=\"4\"/><path d=\"M15 20v8M19 20v8M23 20v8M27 20v8M31 20v8\"/></svg><span class=\"ds-part-qty\"><span class=\"ds-mark\"></span>8×</span><span class=\"ds-part-meta\"><strong>Wooden dowel</strong>101350</span></button><button class=\"ds-part\" aria-pressed=\"true\"><svg width=\"48\" height=\"48\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"24\" r=\"13\"/><circle cx=\"24\" cy=\"24\" r=\"4.5\"/><path d=\"M17 17.5 22 22M31 30.5 26 26\"/></svg><span class=\"ds-part-qty\"><span class=\"ds-mark\"></span>4×</span><span class=\"ds-part-meta\"><strong>Cam lock</strong>118331</span></button></div>",
+      "css": ".ds-part { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:12px; align-items:center; text-align:left; padding:12px 10px; border-radius:10px; background:none; border:none; cursor:pointer; color:#1B1916; font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; transition:background-color 180ms cubic-bezier(0.16,1,0.3,1); } .ds-part:hover { background:rgba(27,25,22,0.05); } .ds-part:focus-visible { outline:2.5px solid #1B1916; outline-offset:4px; } .ds-part svg { grid-row:span 2; } .ds-part-qty { font-size:24px; font-weight:800; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; line-height:1.05; display:flex; align-items:center; gap:8px; } .ds-part-meta { font-size:13px; line-height:1.35; color:#6E6A61; } .ds-part-meta strong { display:block; font-weight:600; color:#4A4740; } .ds-mark { width:12px; height:12px; border-radius:50%; border:2px solid #1B1916; } .ds-part[aria-pressed='true'] .ds-mark { background:#1B1916; } .ds-part[aria-pressed='true'] .ds-part-meta strong { text-decoration:line-through; text-decoration-thickness:1.5px; color:#6E6A61; }"
+    },
+    {
+      "name": "Caution",
+      "kind": "custom",
+      "refersTo": "caution",
+      "description": "Step warning on the page; the only place yellow appears outside live voice.",
+      "html": "<div style=\"padding:16px;background:#FBFAF6\"><div class=\"ds-caution\" role=\"note\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4.5M12 17.2v.1\"/></svg><span>Two people needed. Do not tilt the frame until the back panel is nailed in.</span></div></div>",
+      "css": ".ds-caution { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border-radius:10px; background:#FFF3C4; border:1.5px solid #FFD23F; color:#1B1916; font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; font-size:15px; line-height:1.5; font-weight:500; max-width:52ch; } .ds-caution svg { flex-shrink:0; margin-top:2px; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Printed label pinned top-centre for errors and prompts.",
+      "html": "<div style=\"padding:24px;background:#C9A676\"><div class=\"ds-notice\" role=\"alert\"><span>The microphone is blocked. Allow it in the browser to talk to buildy.</span><button>Try again</button></div></div>",
+      "css": ".ds-notice { display:flex; align-items:center; gap:14px; max-width:520px; padding:12px 12px 12px 18px; border-radius:6px; background:#FBFAF6; color:#1B1916; box-shadow:0 14px 30px -12px rgba(40,25,5,0.5); font-family:Archivo, -apple-system, 'Segoe UI', sans-serif; font-size:15px; line-height:1.4; font-weight:500; } .ds-notice button { flex-shrink:0; height:32px; padding:0 12px; border-radius:999px; border:1.5px solid #1B1916; background:none; color:#1B1916; font:inherit; font-size:13px; font-weight:700; cursor:pointer; } .ds-notice button:hover { background:rgba(27,25,22,0.08); } .ds-notice button:focus-visible { outline:2.5px solid #1B1916; outline-offset:4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Booklet on the Box",
+    "overview": "The screen is the assembly booklet lying on the carton it came in. A kraft board field, faintly corrugated, runs edge to edge; on it sits one uncoated white page holding one step. Everything is printed in a single black ink, the way a flat-pack manual is: line drawings at one stroke weight, a giant expanded numeral, plain Archivo text. The carton itself carries the chrome, printed straight onto the board: the lowercase wordmark, the product name, the Parts tab, and at the bottom edge the voice pill and step ticks.\n\nThe system is built for a glance from a metre away. Density is deliberately low: one numeral, one title, one instruction, a few part callouts. The step picture, either a real manual page rendered from the PDF or a line drawing in the booklet's stroke weight, sits on the page like a printed plate. Motion is a single grammar: the page turns horizontally between steps, and nothing else moves unless something is happening (voice listening, a drawing being made).\n\nYellow is the only light in the world. It appears when the assistant is live and when a step carries a caution, and nowhere else. The category default it refuses is a glowing gradient voice orb floating over a dashboard of cards.",
+    "keyCharacteristics": [
+      "Kraft carton field with fine vertical flutes and one soft fall of light across it.",
+      "One white booklet page, barely lifted off the board.",
+      "One-colour black print; line art at one stroke weight.",
+      "Archivo as the only face, using its width axis: expanded black for numerals and display, normal width for reading.",
+      "Yellow (#FFD23F) as the single light colour, reserved for live voice and cautions.",
+      "Part IDs and counts are the only label system; no eyebrows or section kickers."
+    ],
+    "rules": [
+      { "name": "The One Light Rule", "body": "Yellow means \"live\" or \"careful\". It appears only on the voice control in an active state, on cautions, and on selection. Never use it for emphasis, links, hover, or decoration.", "section": "colors" },
+      { "name": "The One Ink Rule", "body": "Everything printed is Press Black or a tint of it. Interaction washes are ink at low alpha (5 to 8% for hover, 35% for a tick hover), never a new hue.", "section": "colors" },
+      { "name": "The One Face Rule", "body": "Archivo is the only typeface. Contrast comes from its width and weight axes, never from a second family.", "section": "typography" },
+      { "name": "The Stretch Means Print Rule", "body": "Expanded widths (112 to 125) are for numerals, the wordmark and headings only. Reading text stays at normal width.", "section": "typography" },
+      { "name": "The Warm Shadow Rule", "body": "Shadows are brown, tinted from the board (rgba 70, 45, 10 or 40, 25, 5). Grey or black shadows break the material.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep exactly one booklet page on the kraft field, holding one step at a time.",
+      "Do reserve Signal Yellow (#FFD23F) for live voice states, cautions and selection.",
+      "Do get hierarchy from Archivo's width and weight axes: expanded 900 for the numeral, normal-width text for reading.",
+      "Do draw every line illustration on the 48 grid at one stroke weight (1.6) with round caps, in currentColor.",
+      "Do tint shadows and secondary text on kraft from the board's brown.",
+      "Do use the page turn (horizontal 28px slide, 520ms, cubic-bezier(0.16, 1, 0.3, 1)) as the only unprompted motion, and drop it under reduced motion.",
+      "Do set every count in tabular figures."
+    ],
+    "donts": [
+      "Don't build a glowing gradient voice orb or a dashboard of cards; the voice control is the black pill that turns yellow.",
+      "Don't add a second accent colour or a second typeface.",
+      "Don't use grey or black shadows, or stack more than one page on the board.",
+      "Don't add eyebrows or section kickers; part IDs and counts are the only labels.",
+      "Don't use pure black (#000) for ink or pure white for the page; pure white belongs only to the real manual page plate."
+    ]
+  }
+}

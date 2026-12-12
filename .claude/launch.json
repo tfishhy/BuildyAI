@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "buildy-frontend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "ikea-voice-assistant/frontend"], "port": 5173 }
+  ]
+}

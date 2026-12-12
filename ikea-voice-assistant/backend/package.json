@@ -4,7 +4,8 @@
   "type": "commonjs",
   "scripts": {
     "dev": "node --watch server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "make-tour": "node scripts/make-tour.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

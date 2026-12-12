@@ -1,467 +1,243 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useElevenLabs } from './hooks/useElevenLabs.js';
+import { demoManual } from './demoManual.js';
+import Hardware, { kindOf } from './Hardware.jsx';
+import StepFigure from './StepFigure.jsx';
+import tourData from './tour/tour.json';
+import { useTour } from './tour/useTour.js';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
-/* ── Design tokens (inline, matching colors_and_type.css) ─────────────── */
-const C = {
-  purple:      '#8B5CF6',
-  purpleDeep:  '#6D28D9',
-  purpleSoft:  '#A78BFA',
-  yellow:      '#FCD34D',
-  bg:          'radial-gradient(ellipse at center, #2D1B69 0%, #0F0720 70%)',
-  glass:       'rgba(255,255,255,0.05)',
-  glassBorder: 'rgba(255,255,255,0.10)',
-  fg1:         '#FFFFFF',
-  fg2:         'rgba(255,255,255,0.78)',
-  fg3:         'rgba(255,255,255,0.56)',
-  fg4:         'rgba(255,255,255,0.36)',
-  success:     '#34D399',
-  danger:      '#F87171',
-};
+const PARAMS = new URLSearchParams(window.location.search);
 
-const glassStyle = {
-  background: C.glass,
-  backdropFilter: 'blur(24px)',
-  WebkitBackdropFilter: 'blur(24px)',
-  border: `1px solid ${C.glassBorder}`,
-  borderRadius: '24px',
-  boxShadow: '0 8px 32px rgba(0,0,0,0.35)',
-};
+/* Dev-only preview: ?demo loads a sample manual; ?demo=listening|speaking also fakes the voice state. */
+const DEMO = import.meta.env.DEV ? PARAMS.get('demo') : null;
+const IS_DEMO = DEMO !== null;
 
-/* ── SVG: Buildy logo (hammer + speech bubble) ─────────────────────────── */
-function BuildyLogo() {
-  return (
-    <svg viewBox="0 0 100 100" width="80" height="80" aria-label="Buildy" role="img">
-      <path
-        d="M62 28 a22 22 0 1 1 -14.5 38.5 L36 71 l3-9.2 A22 22 0 0 1 62 28 Z"
-        fill="none" stroke="#FCD34D" strokeWidth="5" strokeLinejoin="round" />
-      <g fill="#FCD34D">
-        <rect x="55" y="44" width="3.5" height="12" rx="1.75" />
-        <rect x="61" y="38" width="3.5" height="24" rx="1.75" />
-        <rect x="67" y="44" width="3.5" height="12" rx="1.75" />
-      </g>
-      <g transform="rotate(-18 45 50)">
-        <path d="M22 22 H50 a4 4 0 0 1 4 4 V36 a4 4 0 0 1 -4 4 H40 V44 a3 3 0 0 1 -3 3 H35 a3 3 0 0 1 -3 -3 V40 H22 a4 4 0 0 1 -4 -4 V26 a4 4 0 0 1 4 -4 Z"
-              fill="#8B5CF6" />
-        <path d="M32 47 H40 V78 a4 4 0 0 1 -4 4 H36 a4 4 0 0 1 -4 -4 Z" fill="#8B5CF6" />
-        <circle cx="36" cy="77" r="1.6" fill="#2D1B69" />
-      </g>
-    </svg>
-  );
+/* The public site has no backend unless VITE_BACKEND_URL is set at build time.
+   Without one it plays the recorded walkthrough, which never calls a paid API. ?tour forces it anywhere. */
+const HAS_BACKEND = import.meta.env.DEV || Boolean(import.meta.env.VITE_BACKEND_URL);
+const TOUR = !IS_DEMO && (!HAS_BACKEND || PARAMS.has('tour'));
+const STATIC = IS_DEMO || TOUR;
+const TOUR_BEATS = TOUR ? tourData.beats : [];
+
+const NO_VISUALS = { pdfUrl: null, pages: [], drawings: [], drawing: false };
+
+/* Fetch pictures for each step in the background: real manual pages (when a PDF was found) and Claude's drawings. */
+function useStepVisuals(manual) {
+  const [visuals, setVisuals] = useState(NO_VISUALS);
+  useEffect(() => {
+    if (!manual?.steps?.length) { setVisuals(NO_VISUALS); return; }
+    if (manual.demoDrawings) {
+      setVisuals({ ...NO_VISUALS, drawings: manual.demoDrawings });
+      if (!TOUR) return;
+      // Pictures made once for the walkthrough (backend/scripts/make-tour.js), if they've been generated
+      let live = true;
+      fetch(`${import.meta.env.BASE_URL}tour/drawings.json`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          if (!live || !Array.isArray(d?.drawings)) return;
+          setVisuals(v => ({ ...v, drawings: manual.steps.map((_, i) => d.drawings[i] || manual.demoDrawings[i] || null) }));
+        })
+        .catch(() => {});
+      return () => { live = false; };
+    }
+    const ctrl = new AbortController();
+    const post = (path, body) => fetch(`${BACKEND_URL}/api/visuals/${path}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal,
+    }).then(r => (r.ok ? r.json() : Promise.reject(r.status)));
+
+    setVisuals({ ...NO_VISUALS, drawing: true });
+    const { productName, steps, parts, manualPdfUrl } = manual;
+    post('drawings', { productName, steps, parts })
+      .then(({ drawings }) => setVisuals(v => ({ ...v, drawings, drawing: false })))
+      .catch(() => setVisuals(v => ({ ...v, drawing: false })));
+    if (manualPdfUrl) {
+      post('pages', { pdfUrl: manualPdfUrl, steps })
+        .then(({ pdfUrl, pages }) => setVisuals(v => ({ ...v, pdfUrl, pages })))
+        .catch(() => {});
+    }
+    return () => ctrl.abort();
+  }, [manual]);
+  return visuals;
 }
 
-/* ── SVG: Mic icon ─────────────────────────────────────────────────────── */
-function MicIcon({ size = 88 }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" width={size} height={size} aria-hidden="true">
-      <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3z" />
-      <path d="M17 11a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
-    </svg>
-  );
+/* ── Small drawings ───────────────────────────────────────────────────── */
+const Mic = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 1 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z" />
+    <path d="M18 11a.9.9 0 1 0-1.8 0 4.2 4.2 0 0 1-8.4 0A.9.9 0 1 0 6 11a6 6 0 0 0 5.1 5.93V20h-2a.9.9 0 1 0 0 1.8h5.8a.9.9 0 1 0 0-1.8h-2v-3.07A6 6 0 0 0 18 11Z" />
+  </svg>
+);
+
+const Play = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" />
+  </svg>
+);
+
+const Caution = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+    <path d="M12 9v4.5M12 17.2v.1" />
+  </svg>
+);
+
+const Arrow = ({ back }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+       style={back ? { transform: 'scaleX(-1)' } : undefined}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+/* Which parts a step mentions, so the page can call them out like a manual does */
+function partsInStep(step, parts) {
+  if (!step) return [];
+  const text = `${step.title || ''} ${step.description || ''}`.toLowerCase();
+  const hits = parts.filter(p => {
+    const name = String(p.name || '').toLowerCase();
+    if (name && text.includes(name)) return true;
+    const last = name.split(/\s+/).pop() || '';
+    return kindOf(p) !== 'panel' && last.length > 3 && text.includes(last);
+  });
+  return hits.slice(0, 3);
 }
 
-/* ── Idle orb: purple gradient + rotating yellow conic ring + mic ────── */
-function IdleOrb({ connecting }) {
+/* ── Voice button ─────────────────────────────────────────────────────── */
+function VoiceButton({ state, disabled, onClick, label, title }) {
   return (
-    <>
-      {/* Purple glow */}
-      <span className="absolute inset-0 rounded-full" style={{
-        boxShadow: '0 0 60px rgba(139,92,246,0.45), 0 0 140px rgba(139,92,246,0.25)',
-      }} />
-
-      {/* Rotating yellow glow ring */}
-      <span className="buildy-orb-idle-ring" style={{
-        position: 'absolute', inset: '-8px', borderRadius: '50%',
-      }}>
-        <span className="absolute inset-0 rounded-full" style={{
-          background: 'conic-gradient(from 0deg, transparent 0deg, rgba(252,211,77,0.55) 60deg, transparent 140deg, transparent 360deg)',
-          filter: 'blur(8px)',
-        }} />
+    <button className="talk" data-state={state} disabled={disabled} onClick={onClick} aria-label={label}>
+      <span className="talk-icon" aria-hidden="true">
+        {state === 'listening' || state === 'speaking' ? (
+          <span className="bars">{[0.5, 0.9, 1, 0.65].map((h, i) => <i key={i} style={{ height: `${h * 100}%`, animationDelay: `${i * 0.12}s` }} />)}</span>
+        ) : state === 'connecting' ? <span className="spin" /> : TOUR ? <Play /> : <Mic />}
       </span>
-
-      {/* Orb surface */}
-      <span className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center" style={{
-        background: 'radial-gradient(circle at 30% 25%, #A78BFA 0%, #8B5CF6 40%, #6D28D9 75%, #4C1D95 100%)',
-        border: '1px solid rgba(255,255,255,0.25)',
-      }}>
-        {/* Specular highlight */}
-        <span className="absolute rounded-full" style={{
-          top: '12%', left: '18%', width: '40%', height: '28%',
-          background: 'radial-gradient(ellipse, rgba(255,255,255,0.45) 0%, transparent 70%)',
-        }} />
-        {/* Icon */}
-        <span className="relative text-white">
-          {connecting
-            ? <svg className="animate-spin" width="64" height="64" fill="none" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.22)" strokeWidth="4" />
-                <path fill="rgba(255,255,255,0.85)" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            : <MicIcon />
-          }
-        </span>
-      </span>
-    </>
-  );
-}
-
-/* ── Listening orb: pulse rings + bright orb + mic ───────────────────── */
-function ListeningOrb() {
-  return (
-    <>
-      {[0, 1, 2].map(i => (
-        <span key={i} className="absolute inset-0 rounded-full buildy-pulse-ring" style={{
-          border: '2px solid #FCD34D',
-          animationDelay: `${i * 0.7}s`,
-        }} />
-      ))}
-
-      <span className="absolute inset-0 rounded-full" style={{
-        boxShadow: '0 0 80px rgba(252,211,77,0.55), 0 0 160px rgba(252,211,77,0.30)',
-      }} />
-
-      <span className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center" style={{
-        background: 'radial-gradient(circle at 30% 25%, #C4B5FD 0%, #A78BFA 35%, #8B5CF6 75%, #6D28D9 100%)',
-        border: '1.5px solid rgba(252,211,77,0.55)',
-      }}>
-        <span className="absolute rounded-full" style={{
-          top: '12%', left: '18%', width: '40%', height: '28%',
-          background: 'radial-gradient(ellipse, rgba(255,255,255,0.55) 0%, transparent 70%)',
-        }} />
-        <span className="relative text-white"><MicIcon /></span>
-      </span>
-    </>
-  );
-}
-
-/* ── Speaking orb: liquid blob + conic gradient + audio bars ─────────── */
-function SpeakingOrb() {
-  const barHeights = [40, 56, 72, 56, 40];
-  return (
-    <>
-      <span className="absolute inset-0 rounded-full" style={{
-        boxShadow: '0 0 80px rgba(139,92,246,0.65), 0 0 160px rgba(252,211,77,0.30)',
-      }} />
-
-      <span className="relative w-full h-full buildy-blob-morph overflow-hidden" style={{
-        border: '1.5px solid rgba(255,255,255,0.25)',
-      }}>
-        {/* Rotating gradient fill */}
-        <span className="absolute inset-0 buildy-blob-shimmer" style={{
-          background: 'conic-gradient(from 0deg, #FCD34D 0deg, #A78BFA 90deg, #8B5CF6 180deg, #6D28D9 270deg, #FCD34D 360deg)',
-        }} />
-        {/* Center vignette */}
-        <span className="absolute inset-0" style={{
-          background: 'radial-gradient(circle at center, rgba(45,27,105,0.35) 0%, transparent 70%)',
-        }} />
-        {/* Audio bars */}
-        <span className="absolute inset-0 flex items-center justify-center gap-2">
-          {barHeights.map((h, i) => (
-            <span key={i} className="buildy-bar rounded-full" style={{
-              width: '8px',
-              height: `${h}px`,
-              background: 'rgba(255,255,255,0.95)',
-              animationDelay: `${i * 0.12}s`,
-              boxShadow: '0 0 12px rgba(255,255,255,0.6)',
-            }} />
-          ))}
-        </span>
-      </span>
-    </>
-  );
-}
-
-/* ── Orb button (280px, 3 states) ──────────────────────────────────────── */
-function Orb({ orbState, onClick, disabled, connecting }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={`Voice orb — ${orbState}`}
-      style={{
-        position: 'relative',
-        width: '280px',
-        height: '280px',
-        borderRadius: '50%',
-        background: 'none',
-        border: 'none',
-        padding: 0,
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.4 : 1,
-        transition: 'transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 300ms',
-        outline: 'none',
-        flexShrink: 0,
-      }}
-      onMouseEnter={e => { if (!disabled) e.currentTarget.style.transform = 'scale(1.04)'; }}
-      onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-      onMouseDown={e => { if (!disabled) e.currentTarget.style.transform = 'scale(0.97)'; }}
-      onMouseUp={e => { if (!disabled) e.currentTarget.style.transform = 'scale(1.04)'; }}
-    >
-      {orbState === 'idle'      && <IdleOrb connecting={connecting} />}
-      {orbState === 'listening' && <ListeningOrb />}
-      {orbState === 'speaking'  && <SpeakingOrb />}
+      <span className="talk-label">{title}</span>
     </button>
   );
 }
 
-/* ── Parts Checklist (left glass card) ────────────────────────────────── */
-function PartsCard({ parts, checkedParts, onToggle }) {
-  const checkedCount = Object.values(checkedParts).filter(Boolean).length;
-  const total = parts.length;
-
+/* ── Page contents ────────────────────────────────────────────────────── */
+function Cover() {
   return (
-    <div className="glass-card p-6 flex flex-col gap-3" style={{ maxHeight: '72vh' }}>
-      {/* Header */}
-      <div className="flex items-center justify-between flex-shrink-0">
-        <h2 style={{ color: C.yellow, fontWeight: 700, fontSize: '18px', margin: 0 }}>
-          Parts Checklist
-        </h2>
-        {total > 0 && (
-          <span style={{ color: C.fg3, fontSize: '14px', fontWeight: 600 }}>
-            {checkedCount}/{total}
-          </span>
-        )}
-      </div>
-
-      {/* Scrollable list */}
-      <div style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        {total === 0 ? (
-          <p style={{ color: C.fg4, fontSize: '14px', textAlign: 'center', padding: '32px 0', margin: 0 }}>
-            Say what you're building to load your parts list
-          </p>
+    <div className="cover">
+      <div>
+        <h1>What are we building?</h1>
+        {TOUR ? (
+          <p>Watch buildy talk someone through a KALLAX shelf, one step at a time. It’s a recording, so turn your sound on.</p>
         ) : (
-          parts.map(part => {
-            const checked = !!checkedParts[part.id];
-            return (
-              <button
-                key={part.id}
-                onClick={() => onToggle(part.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '10px 12px',
-                  borderRadius: '12px',
-                  background: checked ? 'rgba(252,211,77,0.12)' : 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${checked ? 'rgba(252,211,77,0.35)' : 'rgba(255,255,255,0.08)'}`,
-                  cursor: 'pointer',
-                  width: '100%',
-                  textAlign: 'left',
-                  transition: 'all 200ms cubic-bezier(0.4,0,0.2,1)',
-                  fontFamily: 'inherit',
-                }}
-              >
-                {/* Checkbox */}
-                <span style={{
-                  flexShrink: 0, width: '20px', height: '20px', borderRadius: '6px',
-                  border: `2px solid ${checked ? C.yellow : 'rgba(255,255,255,0.30)'}`,
-                  background: checked ? C.yellow : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'all 200ms',
-                }}>
-                  {checked && (
-                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#1a1a1a" strokeWidth="3.5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </span>
-
-                {/* Name */}
-                <span style={{
-                  flex: 1, fontSize: '14px', fontWeight: 500,
-                  color: checked ? C.fg4 : C.fg2,
-                  textDecoration: checked ? 'line-through' : 'none',
-                  transition: 'all 200ms',
-                }}>
-                  {part.name}
-                </span>
-
-                {/* Qty */}
-                <span style={{
-                  fontSize: '13px', fontWeight: 600,
-                  color: checked ? 'rgba(252,211,77,0.55)' : C.fg4,
-                }}>
-                  ×{part.quantity}
-                </span>
-              </button>
-            );
-          })
+          <p>Tap the button below and say the product name, like “KALLAX shelf unit”. buildy finds the instructions and reads them to you, one step at a time.</p>
         )}
       </div>
+      <Hardware kind="box" size={180} className="cover-art" />
+    </div>
+  );
+}
 
-      {/* All-clear banner */}
-      {checkedCount === total && total > 0 && (
-        <div className="buildy-fade-up" style={{
-          background: 'rgba(52,211,153,0.12)',
-          border: '1px solid rgba(52,211,153,0.35)',
-          borderRadius: '12px',
-          padding: '10px 14px',
-          textAlign: 'center',
-          color: C.success,
-          fontSize: '13px',
-          fontWeight: 700,
-          flexShrink: 0,
-        }}>
-          All parts accounted for!
+function StepSpread({ step, index, callouts, visuals }) {
+  const page = visuals.pages[index];
+  const svg = visuals.drawings[index];
+  const manualSrc = visuals.pdfUrl ? `${BACKEND_URL}/api/visuals/pdf?url=${encodeURIComponent(visuals.pdfUrl)}` : null;
+  const hasFigure = Boolean((manualSrc && page) || svg || visuals.drawing);
+  const numeral = <p className="numeral" aria-label={`Step ${index + 1}`}>{index + 1}</p>;
+  return (
+    <div className="spread" data-figure={hasFigure || undefined}>
+      {hasFigure ? (
+        <StepFigure manualSrc={manualSrc} page={page} svg={svg} drawing={visuals.drawing} stepNumber={index + 1} />
+      ) : numeral}
+      <div className="copy">
+        {hasFigure && numeral}
+        {step.title && <h2 className="step-title">{step.title}</h2>}
+        <p className="step-desc">{step.description}</p>
+        {callouts.length > 0 && (
+          <ul className="callouts" aria-label="Parts for this step">
+            {callouts.map(p => (
+              <li key={p.id} className="callout">
+                <Hardware kind={kindOf(p)} size={44} />
+                <div><b>{p.quantity}×</b><span>{p.id}</span></div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {step.warning && <div className="caution" role="note"><Caution /><span>{step.warning}</span></div>}
+      </div>
+    </div>
+  );
+}
+
+function PartsSheet({ parts, tools, checked, onToggle }) {
+  const found = parts.filter(p => checked[p.id]).length;
+  return (
+    <div>
+      <div className="sheet-head">
+        <h2>Parts</h2>
+        <span>{found} of {parts.length} found</span>
+      </div>
+      <ul className="parts">
+        {parts.map(p => (
+          <li key={p.id}>
+            <button className="part" aria-pressed={!!checked[p.id]} onClick={() => onToggle(p.id)}>
+              <Hardware kind={kindOf(p)} size={48} />
+              <span className="part-qty"><span className="mark" />{p.quantity}×</span>
+              <span className="part-meta"><strong>{p.name}</strong>{p.id}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {found === parts.length && parts.length > 0 && <p className="all-found">Every part is here. Tap Parts again to get back to your step.</p>}
+      {tools.length > 0 && (
+        <div className="tools">
+          <strong>You’ll need</strong>
+          {tools.map(t => <span key={t}><Hardware kind="tool" size={22} />{t}</span>)}
         </div>
       )}
     </div>
   );
 }
 
-/* ── Current Step card (right glass card) ──────────────────────────────── */
-function StepCard({ steps, currentStepIndex, onPrev, onNext }) {
-  const total = steps.length;
-  const step = steps[currentStepIndex];
-  const stepNum = currentStepIndex + 1;
-  const pct = total > 0 ? (stepNum / total) * 100 : 0;
-
-  return (
-    <div className="glass-card p-6 flex flex-col gap-4" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
-      <h2 style={{ color: C.yellow, fontWeight: 700, fontSize: '18px', margin: 0, flexShrink: 0 }}>
-        Current Step
-      </h2>
-
-      {!step ? (
-        <p style={{ color: C.fg4, fontSize: '14px', margin: 0, padding: '32px 0' }}>
-          Your steps will appear here once assembly begins
-        </p>
-      ) : (
-        <>
-          {/* Giant step number */}
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '10px', lineHeight: 1 }}>
-            <span style={{
-              fontSize: '96px', fontWeight: 900, lineHeight: 1,
-              letterSpacing: '-0.04em', color: C.fg1,
-              fontVariantNumeric: 'tabular-nums',
-            }}>
-              {String(stepNum).padStart(2, '0')}
-            </span>
-            <span style={{ paddingBottom: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ color: C.fg4, fontSize: '20px', fontWeight: 600 }}>/</span>
-              <span style={{ color: C.fg4, fontSize: '18px', fontWeight: 600 }}>
-                {String(total).padStart(2, '0')}
-              </span>
-            </span>
-          </div>
-
-          {/* Title */}
-          {step.title && (
-            <p style={{ fontWeight: 700, fontSize: '15px', color: C.fg1, margin: 0, marginTop: '-8px' }}>
-              {step.title}
-            </p>
-          )}
-
-          {/* Description */}
-          <p style={{ color: C.fg2, fontSize: '15px', lineHeight: 1.6, margin: 0 }}>
-            {step.description}
-          </p>
-
-          {/* Warning */}
-          {step.warning && (
-            <div style={{
-              background: 'rgba(252,211,77,0.10)',
-              border: '1px solid rgba(252,211,77,0.28)',
-              borderRadius: '10px',
-              padding: '10px 14px',
-              display: 'flex', gap: '8px', alignItems: 'flex-start',
-            }}>
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24"
-                   stroke={C.yellow} strokeWidth="2" style={{ flexShrink: 0, marginTop: '1px' }}>
-                <path strokeLinecap="round" strokeLinejoin="round"
-                      d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span style={{ color: C.yellow, fontSize: '13px', fontWeight: 500 }}>{step.warning}</span>
-            </div>
-          )}
-
-          {/* Progress bar */}
-          <div>
-            <div style={{
-              height: '6px',
-              background: 'rgba(255,255,255,0.10)',
-              borderRadius: '9999px',
-              overflow: 'hidden',
-            }}>
-              <div style={{
-                height: '100%',
-                width: `${pct}%`,
-                background: C.yellow,
-                borderRadius: '9999px',
-                transition: 'width 500ms cubic-bezier(0.4,0,0.2,1)',
-              }} />
-            </div>
-            <p style={{
-              fontSize: '12px', fontWeight: 600, margin: '8px 0 0',
-              color: C.fg4, textTransform: 'uppercase', letterSpacing: '0.12em',
-            }}>
-              {stepNum} of {total} steps
-            </p>
-          </div>
-
-          {/* Prev / Next */}
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {[
-              { label: '← Prev', action: onPrev, disabled: currentStepIndex === 0 },
-              { label: 'Next →', action: onNext, disabled: currentStepIndex >= total - 1, accent: true },
-            ].map(btn => (
-              <button
-                key={btn.label}
-                onClick={btn.action}
-                disabled={btn.disabled}
-                style={{
-                  flex: 1, padding: '9px',
-                  borderRadius: '10px',
-                  background: btn.disabled ? 'rgba(255,255,255,0.04)' : btn.accent ? 'rgba(252,211,77,0.14)' : 'rgba(255,255,255,0.06)',
-                  border: `1px solid ${btn.disabled ? 'rgba(255,255,255,0.08)' : btn.accent ? 'rgba(252,211,77,0.28)' : 'rgba(255,255,255,0.10)'}`,
-                  color: btn.disabled ? C.fg4 : btn.accent ? C.yellow : C.fg3,
-                  fontSize: '13px', fontWeight: 700,
-                  cursor: btn.disabled ? 'not-allowed' : 'pointer',
-                  fontFamily: 'inherit',
-                  transition: 'all 200ms',
-                }}
-              >
-                {btn.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/* ── Main App ──────────────────────────────────────────────────────────── */
+/* ── App ──────────────────────────────────────────────────────────────── */
 export default function App() {
-  const [ready, setReady]                   = useState(false);
-  const [signedUrl, setSignedUrl]           = useState('');
-  const [error, setError]                   = useState('');
-  const [manualData, setManualData]         = useState(null);
-  const [currentStepIndex, setCurrentStep] = useState(0);
-  const [checkedParts, setCheckedParts]     = useState({});
+  const [ready, setReady]           = useState(STATIC);
+  const [signedUrl, setSignedUrl]   = useState('');
+  const [error, setError]           = useState('');
+  const [offline, setOffline]       = useState(false);
+  const [manual, setManual]         = useState(IS_DEMO ? demoManual : null);
+  const [stepIndex, setStepIndex]   = useState(IS_DEMO ? 2 : 0);
+  const [checked, setChecked]       = useState(IS_DEMO ? { '101345': true, '118331': true, A: true } : {});
+  const [showParts, setShowParts]   = useState(false);
+  const dirRef = useRef('forward');
 
   const handleManualFound = useCallback((data) => {
-    setManualData(data);
-    setCurrentStep(0);
-    setCheckedParts({});
+    setManual(data);
+    setStepIndex(0);
+    setChecked({});
+    setShowParts(false);
   }, []);
 
   const { startConversation, endConversation, status, isSpeaking, isListening, isActive } =
     useElevenLabs({ onManualFound: handleManualFound });
 
-  /* Initialize: configure agent + fetch signed URL */
+  const onTourAction = useCallback((a) => {
+    if (a.type === 'reset') {
+      setManual(null); setStepIndex(0); setChecked({}); setShowParts(false);
+    } else if (a.type === 'manual') {
+      dirRef.current = 'forward';
+      setManual(demoManual); setStepIndex(0); setChecked({}); setShowParts(true);
+    } else if (a.type === 'check') {
+      demoManual.parts.forEach((p, i) => setTimeout(() => setChecked(c => ({ ...c, [p.id]: true })), i * 120));
+    } else if (a.type === 'step') {
+      dirRef.current = 'forward';
+      setShowParts(false); setStepIndex(a.index);
+    }
+  }, []);
+  const tour = useTour(TOUR_BEATS, onTourAction);
+
   useEffect(() => {
+    if (STATIC) return;
     (async () => {
       try {
         const [setupRes, urlRes] = await Promise.all([
-          fetch(`${BACKEND_URL}/api/elevenlabs/setup`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: '{}',
-          }),
+          fetch(`${BACKEND_URL}/api/elevenlabs/setup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
           fetch(`${BACKEND_URL}/api/elevenlabs/signed-url`),
         ]);
         if (!setupRes.ok || !urlRes.ok) throw new Error();
@@ -469,221 +245,154 @@ export default function App() {
         setSignedUrl(url);
         setReady(true);
       } catch {
-        setError('Could not connect to backend. Make sure it is running on port 3001.');
+        setOffline(true);
+        setError('buildy can’t reach its server. Start the backend on port 3001, then reload this page.');
       }
     })();
   }, []);
 
-  /* Derive orb state from hook */
   const connecting = status === 'connecting';
-  const orbState = isSpeaking ? 'speaking'
+  let voice = connecting ? 'connecting'
+    : isSpeaking ? 'speaking'
     : (isListening || status === 'connected') ? 'listening'
     : 'idle';
+  if (DEMO === 'listening' || DEMO === 'speaking') voice = DEMO;
+  if (TOUR) voice = tour.status === 'playing' ? (tour.beat?.who === 'you' ? 'listening' : 'speaking') : 'idle';
 
-  const handleOrbClick = useCallback(async () => {
-    if (!ready || connecting) return;
+  const handleVoice = useCallback(async () => {
+    if (TOUR) {
+      // If the visitor browsed to another step while paused, carry on from that step
+      const beatFor = (i) => TOUR_BEATS.findIndex(b => b.action?.type === 'step' && b.action.index === i);
+      const tourStep = TOUR_BEATS.slice(0, tour.index + 1).reduce((s, b) => (b.action?.type === 'step' ? b.action.index : s), -1);
+      const jump = manual && stepIndex !== tourStep ? beatFor(stepIndex) : -1;
+      tour.toggle(jump > -1 ? jump : undefined);
+      return;
+    }
+    if (!ready || connecting || IS_DEMO) return;
     if (isActive) {
       await endConversation();
-      setManualData(null);
-      setCurrentStep(0);
       try {
         const res = await fetch(`${BACKEND_URL}/api/elevenlabs/signed-url`);
-        const { signedUrl: url } = await res.json();
-        setSignedUrl(url);
+        setSignedUrl((await res.json()).signedUrl);
       } catch {}
-    } else {
-      try {
-        await startConversation(signedUrl);
-      } catch {
-        setError('Could not start voice session. Allow microphone access and try again.');
-      }
+      return;
     }
-  }, [ready, connecting, isActive, signedUrl, startConversation, endConversation]);
+    try {
+      await startConversation(signedUrl);
+    } catch {
+      setError('buildy needs your microphone. Allow access in the browser bar, then tap the button again.');
+    }
+  }, [ready, connecting, isActive, signedUrl, startConversation, endConversation, tour.toggle, tour.index, manual, stepIndex]);
 
-  const togglePart = useCallback((id) => {
-    setCheckedParts(prev => ({ ...prev, [id]: !prev[id] }));
-  }, []);
+  const steps = manual?.steps || [];
+  const parts = manual?.parts || [];
+  const step = steps[stepIndex];
+  const visuals = useStepVisuals(manual);
 
-  /* ── Render ──────────────────────────────────────────────────────────── */
+  const goTo = useCallback((i) => {
+    if (TOUR) tour.pause();
+    const next = Math.max(0, Math.min(steps.length - 1, i));
+    dirRef.current = next < stepIndex ? 'back' : 'forward';
+    setStepIndex(next);
+    setShowParts(false);
+  }, [steps.length, stepIndex, tour.pause]);
+
+  const toggle = useCallback((id) => setChecked(prev => ({ ...prev, [id]: !prev[id] })), []);
+  const found = parts.filter(p => checked[p.id]).length;
+
+  let stateLine = {
+    connecting: ['Connecting', 'Allow the microphone if your browser asks'],
+    listening:  ['Listening', manual ? 'Say “next” when this step is done' : 'Say what you’re building'],
+    speaking:   ['buildy is talking', 'Talk over it any time'],
+    idle: offline ? ['Voice is offline', 'Start the server, then reload']
+      : ready ? ['Tap to talk', manual ? `buildy picks up at step ${stepIndex + 1}` : 'Hands-free, one step at a time']
+      : ['Getting ready', ''],
+  }[voice];
+  if (TOUR && voice === 'idle') {
+    stateLine = {
+      idle:   ['Watch a build', 'A recorded walkthrough, about two minutes. Sound on.'],
+      paused: ['Resume', 'Paused. You can look around, then carry on.'],
+      ended:  ['Watch again', 'That was a recording. The real thing runs on your voice.'],
+    }[tour.status];
+  }
+  const caption = TOUR && tour.status === 'playing' ? tour.beat : null;
+  const live = voice === 'listening' || voice === 'speaking';
+
+  const pageKey = showParts ? 'parts' : manual ? `step-${stepIndex}` : 'cover';
+
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: C.bg,
-      color: C.fg1,
-      position: 'relative',
-      overflow: 'hidden',
-      fontFamily: "'Nunito', system-ui, -apple-system, sans-serif",
-    }}>
-      {/* Atmosphere orbs */}
-      <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
-        <div style={{
-          position: 'absolute', top: '-120px', left: '-100px',
-          width: '520px', height: '520px', borderRadius: '50%',
-          background: 'rgba(139,92,246,0.35)', filter: 'blur(80px)', opacity: 0.7,
-        }} />
-        <div style={{
-          position: 'absolute', bottom: '-180px', right: '-140px',
-          width: '620px', height: '620px', borderRadius: '50%',
-          background: 'rgba(109,40,217,0.30)', filter: 'blur(90px)', opacity: 0.7,
-        }} />
-        <div style={{
-          position: 'absolute', top: '40%', left: '55%',
-          width: '320px', height: '320px', borderRadius: '50%',
-          background: 'rgba(252,211,77,0.10)', filter: 'blur(80px)', opacity: 0.6,
-        }} />
-      </div>
+    <div className="box">
+      <header className="print">
+        <span className="wordmark">buildy</span>
+        <span className="product">{manual?.productName || ''}</span>
+        <button
+          className="tab"
+          aria-pressed={showParts}
+          disabled={parts.length === 0}
+          onClick={() => { if (TOUR) tour.pause(); dirRef.current = showParts ? 'back' : 'forward'; setShowParts(v => !v); }}
+        >
+          Parts{parts.length > 0 && ` ${found}/${parts.length}`}
+        </button>
+      </header>
 
-      {/* Error banner */}
+      <main className="page">
+        <div className="turn" key={pageKey} data-dir={dirRef.current}>
+          {showParts ? (
+            <PartsSheet parts={parts} tools={manual?.tools || []} checked={checked} onToggle={toggle} />
+          ) : step ? (
+            <StepSpread step={step} index={stepIndex} callouts={partsInStep(step, parts)} visuals={visuals} />
+          ) : (
+            <Cover />
+          )}
+        </div>
+        {step && !showParts && <span className="folio">{stepIndex + 1} / {steps.length}</span>}
+      </main>
+
+      <footer className="deck" data-tour={TOUR || undefined}>
+        <VoiceButton
+          state={voice}
+          disabled={(!ready && !isActive) || connecting}
+          onClick={handleVoice}
+          label={TOUR ? (tour.status === 'playing' ? 'Pause the walkthrough' : stateLine[0]) : isActive ? 'End voice session' : 'Start voice session'}
+          title={stateLine[0]}
+        />
+        {caption ? (
+          <p className="caption" key={caption.text} aria-live="polite">
+            <b>{caption.who === 'you' ? 'You' : 'buildy'}</b>
+            <span>{caption.text}</span>
+          </p>
+        ) : (
+          <p className="voice-hint" aria-live="polite">
+            {live && isActive ? `${stateLine[1]}. Tap to end.` : stateLine[1]}
+          </p>
+        )}
+
+        {steps.length > 0 && (
+          <nav className="ticks" aria-label="Steps">
+            <button className="arrow" onClick={() => goTo(stepIndex - 1)} disabled={stepIndex === 0} aria-label="Previous step"><Arrow back /></button>
+            <div className="tick-row">
+              {steps.map((s, i) => (
+                <button
+                  key={i}
+                  className="tick"
+                  data-state={i < stepIndex || (TOUR && tour.status === 'ended') ? 'done' : i === stepIndex ? 'current' : 'todo'}
+                  aria-label={`Step ${i + 1}${s.title ? `: ${s.title}` : ''}`}
+                  aria-current={i === stepIndex ? 'step' : undefined}
+                  onClick={() => goTo(i)}
+                />
+              ))}
+            </div>
+            <button className="arrow" onClick={() => goTo(stepIndex + 1)} disabled={stepIndex >= steps.length - 1} aria-label="Next step"><Arrow /></button>
+          </nav>
+        )}
+      </footer>
+
       {error && (
-        <div style={{
-          position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)',
-          zIndex: 50, maxWidth: '420px', width: 'calc(100% - 32px)',
-          background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.35)',
-          borderRadius: '14px', padding: '12px 16px',
-          display: 'flex', alignItems: 'flex-start', gap: '10px',
-          backdropFilter: 'blur(16px)',
-        }}>
-          <svg width="18" height="18" fill="none" viewBox="0 0 24 24"
-               stroke={C.danger} strokeWidth="2" style={{ flexShrink: 0, marginTop: 1 }}>
-            <path strokeLinecap="round" strokeLinejoin="round"
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span style={{ flex: 1, fontSize: '14px', color: C.danger }}>{error}</span>
-          <button onClick={() => setError('')}
-                  style={{ background: 'none', border: 'none', color: C.danger, cursor: 'pointer', padding: 0 }}>
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+        <div className="notice" role="alert">
+          <span>{error}</span>
+          <button onClick={() => setError('')}>Dismiss</button>
         </div>
       )}
-
-      {/* 3-column grid */}
-      <div style={{
-        position: 'relative', zIndex: 10,
-        display: 'grid',
-        gridTemplateColumns: '1fr 2fr 1fr',
-        gap: '24px',
-        minHeight: '100vh',
-        alignItems: 'center',
-        padding: '40px 32px',
-      }}>
-
-        {/* ── LEFT: Parts Checklist ── */}
-        <div>
-          <PartsCard
-            parts={manualData?.parts || []}
-            checkedParts={checkedParts}
-            onToggle={togglePart}
-          />
-        </div>
-
-        {/* ── CENTER: Brand lockup + Orb ── */}
-        <div style={{
-          display: 'flex', flexDirection: 'column',
-          alignItems: 'center', textAlign: 'center', gap: 0,
-        }}>
-          {/* Logo */}
-          <BuildyLogo />
-
-          {/* "buildy" wordmark */}
-          <h1 style={{
-            fontSize: '64px', fontWeight: 900, lineHeight: 1,
-            letterSpacing: '-0.02em', color: C.fg1,
-            margin: '16px 0 0',
-          }}>
-            buildy
-          </h1>
-
-          {/* Subtitle eyebrow */}
-          <p style={{
-            marginTop: '12px', fontSize: '13px', fontWeight: 700,
-            letterSpacing: '0.22em', textTransform: 'uppercase', color: C.fg3,
-          }}>
-            Your AI Assembly Assistant
-          </p>
-
-          {/* Product name pill — fades in when data loads */}
-          {manualData?.productName ? (
-            <div className="buildy-fade-up" style={{
-              marginTop: '16px',
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'rgba(252,211,77,0.10)',
-              border: '1px solid rgba(252,211,77,0.30)',
-              borderRadius: '9999px', padding: '6px 18px',
-            }}>
-              <span style={{
-                width: '7px', height: '7px', borderRadius: '50%',
-                background: C.yellow, display: 'inline-block', flexShrink: 0,
-              }} />
-              <span style={{ fontSize: '14px', fontWeight: 600, color: C.fg2 }}>
-                {manualData.productName}
-              </span>
-            </div>
-          ) : (
-            <div style={{ height: '38px' }} /> /* reserved height so orb stays put */
-          )}
-
-          {/* The Orb */}
-          <div style={{ marginTop: '32px' }}>
-            <Orb
-              orbState={orbState}
-              onClick={handleOrbClick}
-              disabled={!ready && !isActive}
-              connecting={connecting}
-            />
-          </div>
-
-          {/* Status label + End Session */}
-          <div style={{
-            marginTop: '24px', minHeight: '72px',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px',
-          }}>
-            <p style={{
-              fontSize: '18px', fontWeight: 700,
-              color: C.fg2, letterSpacing: '0.01em', margin: 0,
-            }}>
-              {orbState === 'idle'      && (ready ? 'Tap to Start' : 'Connecting…')}
-              {orbState === 'listening' && 'Listening…'}
-              {orbState === 'speaking'  && 'Buildy is speaking…'}
-            </p>
-
-            {isActive && (
-              <button
-                className="buildy-fade-up"
-                onClick={() => endConversation()}
-                style={{
-                  fontSize: '14px', fontWeight: 700, letterSpacing: '0.03em',
-                  color: C.fg3, background: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                  border: '1px solid rgba(255,255,255,0.12)', borderRadius: '9999px',
-                  padding: '8px 22px',
-                  transition: 'color 300ms, border-color 300ms',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.color = C.fg1;
-                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.28)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.color = C.fg3;
-                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)';
-                }}
-              >
-                End Session
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ── RIGHT: Current Step ── */}
-        <div>
-          <StepCard
-            steps={manualData?.steps || []}
-            currentStepIndex={currentStepIndex}
-            onPrev={() => setCurrentStep(i => Math.max(0, i - 1))}
-            onNext={() => setCurrentStep(i => Math.min((manualData?.steps?.length || 1) - 1, i + 1))}
-          />
-        </div>
-      </div>
     </div>
   );
 }

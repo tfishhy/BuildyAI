@@ -1,0 +1,205 @@
+{
+  "_note": "Script for the public demo walkthrough. Edit lines here, then run `npm run make-tour` in backend/ to regenerate the voice clips.",
+  "manual": {
+    "productName": "KALLAX shelf unit, 77×147 cm",
+    "parts": [
+      {
+        "id": "101345",
+        "name": "Wooden dowel",
+        "quantity": 16
+      },
+      {
+        "id": "118331",
+        "name": "Cam lock",
+        "quantity": 8
+      },
+      {
+        "id": "109049",
+        "name": "Cam screw",
+        "quantity": 8
+      },
+      {
+        "id": "100823",
+        "name": "Shelf pin",
+        "quantity": 4
+      },
+      {
+        "id": "121090",
+        "name": "Wall anchor bracket",
+        "quantity": 1
+      },
+      {
+        "id": "A",
+        "name": "Side panel",
+        "quantity": 2
+      },
+      {
+        "id": "B",
+        "name": "Top and bottom panel",
+        "quantity": 2
+      },
+      {
+        "id": "C",
+        "name": "Middle divider",
+        "quantity": 3
+      }
+    ],
+    "tools": [
+      "Flat-head screwdriver",
+      "Hammer",
+      "Drill"
+    ],
+    "steps": [
+      {
+        "stepNumber": 1,
+        "title": "Insert the dowels",
+        "description": "Lay one side panel flat with the pre-drilled holes facing up. Push a wooden dowel into each of the eight holes along the edges. Tap gently with a hammer until they sit flush."
+      },
+      {
+        "stepNumber": 2,
+        "title": "Fit the cam screws",
+        "description": "Screw a cam screw into each of the four holes on the top and bottom panels by hand, until only the round head is showing."
+      },
+      {
+        "stepNumber": 3,
+        "title": "Join the frame",
+        "description": "Slide the top and bottom panels onto the dowels of the side panel. Drop a cam lock into each round hole with the arrow pointing at the screw, then turn it clockwise to lock.",
+        "warning": "Do not overtighten the cam locks. Stop as soon as you feel resistance, or the particleboard can crack."
+      },
+      {
+        "stepNumber": 4,
+        "title": "Add the dividers",
+        "description": "Insert the three middle dividers into their slots, starting from the centre. Each divider should click into place."
+      },
+      {
+        "stepNumber": 5,
+        "title": "Close the frame",
+        "description": "Fit the second side panel onto the dowels and lock its four cam locks the same way as before."
+      },
+      {
+        "stepNumber": 6,
+        "title": "Anchor to the wall",
+        "description": "Stand the unit upright against the wall. Fix the anchor bracket to the top panel, then screw it into the wall using fixings suited to your wall material.",
+        "warning": "Always anchor the unit to the wall. Furniture that tips over can cause serious injury."
+      }
+    ]
+  },
+  "beats": [
+    {
+      "who": "you",
+      "text": "Hey buildy, I'm putting together a KALLAX shelf.",
+      "action": {
+        "type": "reset"
+      }
+    },
+    {
+      "who": "buildy",
+      "text": "Nice choice. One second while I find the instructions.",
+      "action": {
+        "type": "searching"
+      }
+    },
+    {
+      "who": "buildy",
+      "text": "Got it. The KALLAX shelf unit, six steps. Let's check the parts first. You should have sixteen wooden dowels, eight cam locks and eight cam screws.",
+      "action": {
+        "type": "manual"
+      }
+    },
+    {
+      "who": "you",
+      "text": "Yep, they're all here.",
+      "action": {
+        "type": "check",
+        "ids": "all"
+      }
+    },
+    {
+      "who": "buildy",
+      "text": "Step one. Lay a side panel flat with the holes facing up, and push a dowel into each of the eight holes.",
+      "action": {
+        "type": "step",
+        "index": 0
+      }
+    },
+    {
+      "who": "you",
+      "text": "Done."
+    },
+    {
+      "who": "buildy",
+      "text": "Step two. Screw a cam screw into each hole on the top and bottom panels, by hand, until only the round head is showing.",
+      "action": {
+        "type": "step",
+        "index": 1
+      }
+    },
+    {
+      "who": "you",
+      "text": "Okay, next."
+    },
+    {
+      "who": "buildy",
+      "text": "Step three. Slide the top and bottom panels onto the dowels, then drop in the cam locks and turn them clockwise. Stop as soon as you feel resistance, or the board can crack.",
+      "action": {
+        "type": "step",
+        "index": 2
+      }
+    },
+    {
+      "who": "you",
+      "text": "Wait, which way does the arrow on the cam lock point?"
+    },
+    {
+      "who": "buildy",
+      "text": "Towards the screw. Then a half turn clockwise is plenty."
+    },
+    {
+      "who": "you",
+      "text": "Got it. Next."
+    },
+    {
+      "who": "buildy",
+      "text": "Step four. Click the three dividers into their slots, starting from the centre.",
+      "action": {
+        "type": "step",
+        "index": 3
+      }
+    },
+    {
+      "who": "you",
+      "text": "Done."
+    },
+    {
+      "who": "buildy",
+      "text": "Step five. Fit the second side panel and lock its four cam locks the same way as before.",
+      "action": {
+        "type": "step",
+        "index": 4
+      }
+    },
+    {
+      "who": "you",
+      "text": "Next."
+    },
+    {
+      "who": "buildy",
+      "text": "Last step. Stand the shelf against the wall and fix the anchor bracket. Please don't skip this one, it stops the shelf from tipping over.",
+      "action": {
+        "type": "step",
+        "index": 5
+      }
+    },
+    {
+      "who": "you",
+      "text": "All anchored."
+    },
+    {
+      "who": "buildy",
+      "text": "That's it, your KALLAX is built. Nice work.",
+      "action": {
+        "type": "finish"
+      }
+    }
+  ]
+}

@@ -1,23 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// Design tokens live in src/index.css (see DESIGN.md at the repo root).
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
-  theme: {
-    extend: {
-      fontFamily: {
-        nunito: ["'Nunito'", 'system-ui', '-apple-system', 'sans-serif'],
-      },
-      colors: {
-        buildy: {
-          purple:       '#8B5CF6',
-          'purple-deep':'#6D28D9',
-          'purple-soft':'#A78BFA',
-          yellow:       '#FCD34D',
-          'yellow-warm':'#FBBF24',
-          success:      '#34D399',
-          danger:       '#F87171',
-        },
-      },
-    },
-  },
+  theme: { extend: {} },
   plugins: [],
 };

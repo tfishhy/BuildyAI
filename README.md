@@ -101,18 +101,41 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ## Deploying
 
-The frontend and backend deploy separately.
+### Public demo (free to run)
+
+The public site plays a recorded walkthrough: buildy talks someone through a sample shelf build, with captions, page turns and step pictures. It never calls ElevenLabs or Claude, so a visit costs nothing beyond hosting.
 
 **Frontend → Vercel**
 - Root directory: `ikea-voice-assistant/frontend`
 - Build command: `npm run build`
 - Output directory: `dist`
-- Environment variable: `VITE_BACKEND_URL=https://your-backend-url`
+- Leave `VITE_BACKEND_URL` **unset**. Without it the site is demo-only.
 
-**Backend → Railway / Render / Fly.io**
-- Root directory: `ikea-voice-assistant/backend`
-- Start command: `node server.js`
-- Add all four env vars from `backend/.env`
+**Make the voice clips and drawings (once, on your machine)**
+
+```bash
+cd ikea-voice-assistant/backend
+npm run make-tour
+```
+
+This reads the script in `frontend/src/tour/tour.json`, then:
+- records buildy's lines with your agent's voice through ElevenLabs text-to-speech;
+- has Claude draw a picture for each demo step;
+- saves everything to `frontend/public/tour/`. Commit that folder.
+
+It needs `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` (or `ELEVENLABS_VOICE_ID`) and Anthropic credentials in `backend/.env`. One run costs a few cents. After you edit a line, re-running only re-records the lines that changed. Set `TOUR_USER_VOICE_ID` to also voice the "You" lines with a second voice. Without it they stay as captions.
+
+Until you run it, the walkthrough still works with timed captions and the three hand-drawn sample pictures.
+
+Add `?tour` to any URL to see the walkthrough on a build that has a backend.
+
+### Live voice mode (private)
+
+Run the backend locally (see Running locally) and use `http://localhost:5173`. Don't deploy the backend publicly without protection: anyone who finds its URL can start voice sessions and Claude calls on your keys. If you do host it:
+- put a passcode check on the server;
+- set spending limits in the ElevenLabs and Anthropic dashboards;
+- add your site's origin to the CORS list in `backend/server.js`;
+- build the frontend with `VITE_BACKEND_URL` set.
 
 ---
 
