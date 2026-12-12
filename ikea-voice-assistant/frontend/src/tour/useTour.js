@@ -9,13 +9,16 @@ const readTime = (text) => Math.max(1400, text.split(/\s+/).length * 330 + 500);
  * Plays the scripted walkthrough: one beat at a time, with buildy's recorded voice when a clip exists
  * (made once by backend/scripts/make-tour.js) and timed captions when it doesn't. Costs nothing per visit.
  */
-export function useTour(beats, onAction) {
+export function useTour(beats, onAction, volume = 1) {
   const [status, setStatus] = useState('idle'); // idle | playing | paused | ended
   const [index, setIndex] = useState(-1);
   const clips = useRef({});
   const audio = useRef(null);
   const run = useRef(0);
   const cancels = useRef(new Set());
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+  useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume]);
   const actionRef = useRef(onAction);
   actionRef.current = onAction;
 
@@ -40,6 +43,7 @@ export function useTour(beats, onAction) {
     return new Promise(resolve => {
       const el = audio.current || (audio.current = new Audio());
       el.src = `${ASSETS}${clip.file}`;
+      el.volume = volumeRef.current;
       const done = () => { el.onended = el.onerror = null; cancels.current.delete(done); resolve(); };
       el.onended = done;
       el.onerror = () => { done(); };

@@ -71,8 +71,30 @@
   font-size: 15px; font-weight: 600; color: var(--ink-kraft);
   max-width: 44vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.print-end { justify-self: end; display: flex; align-items: center; gap: 18px; }
+
+/* Volume: speaker toggles mute, slider is a printed line with an ink dot */
+.volume { display: flex; align-items: center; gap: 6px; }
+.volume-icon { width: 34px; height: 34px; display: grid; place-items: center; border: none; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.volume-icon:hover { background: rgba(27, 25, 22, 0.08); }
+.volume input[type='range'] {
+  -webkit-appearance: none; appearance: none; width: 96px; height: 24px; margin: 0;
+  background: transparent; cursor: pointer;
+}
+.volume input[type='range']::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px;
+  background: linear-gradient(to right, var(--ink) var(--fill), rgba(27, 25, 22, 0.28) var(--fill));
+}
+.volume input[type='range']::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(27, 25, 22, 0.28); }
+.volume input[type='range']::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--ink); }
+.volume input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%;
+  background: var(--ink); border: 2px solid var(--kraft); transition: transform 150ms var(--out);
+}
+.volume input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--kraft); }
+.volume input[type='range']:active::-webkit-slider-thumb { transform: scale(1.15); }
+
 .tab {
-  justify-self: end;
   display: inline-flex; align-items: center; gap: 8px;
   height: 38px; padding: 0 16px; border-radius: 999px;
   border: 2px solid var(--ink); background: transparent; cursor: pointer;
@@ -272,6 +294,8 @@
 @media (max-width: 760px) {
   .print { grid-template-columns: 1fr auto; padding: 16px 0 14px; }
   .product { display: none; }
+  .print-end { gap: 8px; }
+  .volume input[type='range'] { width: 64px; }
   .page { min-height: 0; }
   .spread { grid-template-columns: 1fr; gap: 12px; }
   .numeral, .spread[data-figure] .numeral { font-size: 112px; }

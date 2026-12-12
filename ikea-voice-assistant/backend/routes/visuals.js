@@ -1,23 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
-const Anthropic = require('@anthropic-ai/sdk');
+const { anthropic, MODEL, FALLBACK, replyText } = require('../lib/claude');
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-const MODEL = 'claude-opus-5-5';
-// Server-side refusal fallback: if a safety classifier declines, the API re-runs on a fallback model.
-const FALLBACK = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
 
 // Only PDFs this server has already resolved may be proxied, so /pdf can't be used to fetch arbitrary URLs.
 const knownPdfs = new Map(); // url -> Buffer
 
 function firstText(message) {
-  if (message.stop_reason === 'refusal') throw new Error('Claude declined this request');
-  const block = message.content.find((b) => b.type === 'text');
-  if (!block) throw new Error('No text response from Claude');
-  return JSON.parse(block.text);
+  return JSON.parse(replyText(message));
 }
 
 async function fetchPdf(url) {

@@ -1,8 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Anthropic = require('@anthropic-ai/sdk');
-
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const { anthropic, MODEL, FALLBACK, replyJson } = require('../lib/claude');
 
 const SYSTEM_PROMPT = `You are an assembly instruction finder. Search the web to find real assembly or setup instructions for the given product. Return ONLY a JSON object with this exact structure — no markdown, no explanation:
 {
@@ -23,44 +21,25 @@ async function findInstructions(productName) {
     },
   ];
 
+  // Web search runs on Anthropic's side. A long search can pause mid-turn (stop_reason "pause_turn");
+  // sending the reply back as-is lets Claude carry on where it stopped.
   let response;
-  let iterations = 0;
-
-  do {
-    response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 4096,
+  for (let turn = 0; turn < 5; turn++) {
+    response = await anthropic.beta.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      ...FALLBACK,
+      // Someone is waiting on the voice line, so keep the search quick
+      output_config: { effort: 'low' },
       system: SYSTEM_PROMPT,
-      tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+      tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5 }],
       messages,
     });
+    if (response.stop_reason !== 'pause_turn') break;
+    messages.push({ role: 'assistant', content: response.content });
+  }
 
-    if (response.stop_reason === 'tool_use') {
-      messages.push({ role: 'assistant', content: response.content });
-
-      const toolResults = response.content
-        .filter((b) => b.type === 'tool_use')
-        .map((b) => ({
-          type: 'tool_result',
-          tool_use_id: b.id,
-          content: '',
-        }));
-
-      if (toolResults.length > 0) {
-        messages.push({ role: 'user', content: toolResults });
-      }
-    }
-
-    iterations++;
-  } while (response.stop_reason === 'tool_use' && iterations < 6);
-
-  const textBlock = response.content.find((b) => b.type === 'text');
-  if (!textBlock) throw new Error('No text response from Claude');
-
-  const jsonMatch = textBlock.text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('Claude did not return valid JSON');
-
-  return JSON.parse(jsonMatch[0]);
+  return replyJson(response);
 }
 
 router.post('/find-instructions', async (req, res) => {

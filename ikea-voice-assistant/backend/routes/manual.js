@@ -3,10 +3,9 @@ const router = express.Router();
 const axios = require('axios');
 const multer = require('multer');
 const pdf = require('pdf-parse');
-const Anthropic = require('@anthropic-ai/sdk');
+const { anthropic, MODEL, FALLBACK, replyJson } = require('../lib/claude');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const CLAUDE_SYSTEM_PROMPT = `You are parsing an IKEA assembly manual. Extract and return ONLY a JSON object with this shape:
 {
@@ -21,9 +20,11 @@ Return only valid JSON, no markdown, no explanation. The warning field is option
 async function parseWithClaude(pdfText) {
   const truncated = pdfText.slice(0, 12000);
 
-  const message = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
-    max_tokens: 4096,
+  const message = await anthropic.beta.messages.create({
+    model: MODEL,
+    max_tokens: 16000,
+    ...FALLBACK,
+    output_config: { effort: 'low' },
     system: CLAUDE_SYSTEM_PROMPT,
     messages: [
       {
@@ -33,14 +34,7 @@ async function parseWithClaude(pdfText) {
     ],
   });
 
-  const rawText = message.content[0].text.trim();
-
-  const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    throw new Error('Claude did not return valid JSON');
-  }
-
-  return JSON.parse(jsonMatch[0]);
+  return replyJson(message);
 }
 
 async function fetchPdfBuffer(url) {

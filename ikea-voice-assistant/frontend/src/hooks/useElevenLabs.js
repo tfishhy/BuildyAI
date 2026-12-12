@@ -1,14 +1,21 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Conversation } from '@elevenlabs/client';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
-export function useElevenLabs({ onManualFound } = {}) {
+export function useElevenLabs({ onManualFound, volume = 1 } = {}) {
   const [status, setStatus] = useState('idle');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [lastMessage, setLastMessage] = useState('');
   const conversationRef = useRef(null);
+  const volumeRef = useRef(volume);
+
+  // Keep the live voice at the slider's level
+  useEffect(() => {
+    volumeRef.current = volume;
+    conversationRef.current?.setVolume({ volume });
+  }, [volume]);
 
   const startConversation = useCallback(async (signedUrl) => {
     if (conversationRef.current) return;
@@ -41,6 +48,7 @@ export function useElevenLabs({ onManualFound } = {}) {
         },
 
         onConnect: () => {
+          conversationRef.current?.setVolume({ volume: volumeRef.current });
           setStatus('connected');
           setIsListening(true);
         },
@@ -77,6 +85,7 @@ export function useElevenLabs({ onManualFound } = {}) {
       });
 
       conversationRef.current = conversation;
+      conversation.setVolume({ volume: volumeRef.current });
     } catch (err) {
       console.error('Failed to start conversation:', err);
       setStatus('error');

@@ -76,6 +76,45 @@ const Play = () => (
   </svg>
 );
 
+const Speaker = ({ level }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" />
+    {level === 0 ? <path d="m16 9.5 5 5m0-5-5 5" /> : <path d="M15.5 9.2a4 4 0 0 1 0 5.6" />}
+    {level > 0.5 && <path d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8" />}
+  </svg>
+);
+
+/* One volume for buildy's voice, live or recorded. Remembered between visits. */
+function useVolume() {
+  const [volume, setVolume] = useState(() => {
+    const saved = Number(localStorage.getItem('buildy-volume'));
+    return Number.isFinite(saved) && localStorage.getItem('buildy-volume') !== null ? saved : 0.9;
+  });
+  const lastLoud = useRef(volume || 0.9);
+  useEffect(() => {
+    localStorage.setItem('buildy-volume', String(volume));
+    if (volume > 0) lastLoud.current = volume;
+  }, [volume]);
+  const toggleMute = () => setVolume(v => (v > 0 ? 0 : lastLoud.current));
+  return [volume, setVolume, toggleMute];
+}
+
+function VolumeControl({ volume, onChange, onToggleMute }) {
+  return (
+    <div className="volume">
+      <button className="volume-icon" onClick={onToggleMute} aria-label={volume > 0 ? 'Mute buildy' : 'Unmute buildy'}>
+        <Speaker level={volume} />
+      </button>
+      <input
+        type="range" min="0" max="1" step="0.05" value={volume}
+        onChange={e => onChange(Number(e.target.value))}
+        aria-label="buildy's volume"
+        style={{ '--fill': `${volume * 100}%` }}
+      />
+    </div>
+  );
+}
+
 const Caution = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
@@ -206,6 +245,7 @@ export default function App() {
   const [checked, setChecked]       = useState(IS_DEMO ? { '101345': true, '118331': true, A: true } : {});
   const [showParts, setShowParts]   = useState(false);
   const dirRef = useRef('forward');
+  const [volume, setVolume, toggleMute] = useVolume();
 
   const handleManualFound = useCallback((data) => {
     setManual(data);
@@ -215,7 +255,7 @@ export default function App() {
   }, []);
 
   const { startConversation, endConversation, status, isSpeaking, isListening, isActive } =
-    useElevenLabs({ onManualFound: handleManualFound });
+    useElevenLabs({ onManualFound: handleManualFound, volume });
 
   const onTourAction = useCallback((a) => {
     if (a.type === 'reset') {
@@ -230,7 +270,7 @@ export default function App() {
       setShowParts(false); setStepIndex(a.index);
     }
   }, []);
-  const tour = useTour(TOUR_BEATS, onTourAction);
+  const tour = useTour(TOUR_BEATS, onTourAction, volume);
 
   useEffect(() => {
     if (STATIC) return;
@@ -325,6 +365,8 @@ export default function App() {
       <header className="print">
         <span className="wordmark">buildy</span>
         <span className="product">{manual?.productName || ''}</span>
+        <div className="print-end">
+        <VolumeControl volume={volume} onChange={setVolume} onToggleMute={toggleMute} />
         <button
           className="tab"
           aria-pressed={showParts}
@@ -333,6 +375,7 @@ export default function App() {
         >
           Parts{parts.length > 0 && ` ${found}/${parts.length}`}
         </button>
+        </div>
       </header>
 
       <main className="page">
